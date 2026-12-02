@@ -4,6 +4,7 @@ module imem #(
     parameter string PROGRAMFILE = ""
 )(
     input logic i_clk,
+	input logic i_rden,
     input logic [31:0] i_addr,
     output logic [31:0] o_data
 );
@@ -26,11 +27,15 @@ module imem #(
  
 	assign addr_index = (i_addr - START_ADDR) >> 2;
 
-	always_comb begin
-		if (valid_addr)
-		 	o_data = mem[addr_index];
-		else
-			o_data = 32'b0;
+	// Synchronous read
+	always_ff @(posedge i_clk) begin
+		if (i_rden) begin
+			if (valid_addr) begin
+				o_data <= mem[addr_index];
+			end else begin
+				o_data <= 32'h0000_0000; // Return zero if read is not enabled or address is invalid
+			end
+		end
 	end
 
 endmodule 

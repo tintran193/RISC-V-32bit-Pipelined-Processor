@@ -7,6 +7,7 @@ module dmem #(
     input  logic [31:0] i_wdata,
     input  logic [3:0]  i_bmsk,
     input  logic        i_wren,
+    input  logic        i_rden,
 
     output logic [31:0] o_rdata
 );
@@ -52,6 +53,7 @@ module dmem #(
     // Little-endian
 
     always_ff @(posedge i_clk) begin
+        
         if (i_wren && valid_addr) begin
             if (i_bmsk[0]) begin
                 mem[word_index][7:0] <= i_wdata[7:0];
@@ -66,16 +68,15 @@ module dmem #(
                 mem[word_index][31:24] <= i_wdata[31:24];
             end
         end
-    end
 
-    // Asynchronous read
+    // Synchronous read
     // Out-of-range read -> 0
-    always_comb begin
-
-        if (valid_addr) begin
-            o_rdata = mem[word_index];
-        end else begin
-            o_rdata = 32'b0;
+        if (i_rden) begin
+            if (valid_addr) begin
+                o_rdata <= mem[word_index];
+            end else begin
+                o_rdata <= 32'h0000_0000; // Return zero if read is not enabled or address is invalid
+            end
         end
     end
 
